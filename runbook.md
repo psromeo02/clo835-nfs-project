@@ -264,6 +264,8 @@ have endpoints? No → is there a server pod? No → the Deployment has 0 replic
 ```bash
 kubectl -n $NS scale deploy/nfs-server-$SID --replicas=1
 kubectl -n $NS rollout status deploy/nfs-server-$SID
+# if this waits more than ~30 s: kubectl -n $NS describe pod -l app=nfs-server | tail -10
+#   ImagePullBackOff -> the manifest needs imagePullPolicy: IfNotPresent (already set in 02-nfs-server.yaml)
 kubectl -n $NS get endpointslices -l kubernetes.io/service-name=nfs-svc-$SID   # pod IP:2049 is back
 ```
 The new server starts on the control plane (nodeSelector) with the same RWO disk.

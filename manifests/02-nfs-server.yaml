@@ -30,6 +30,7 @@ spec:
       containers:
         - name: nfs-server
           image: itsthenetwork/nfs-server-alpine:latest
+          imagePullPolicy: IfNotPresent
           env:
             - name: SHARED_DIRECTORY        # the directory the image exports
               value: /nfsshare
