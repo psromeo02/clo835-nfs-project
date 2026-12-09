@@ -120,7 +120,8 @@ sed "s/__SID__/$SID/g" manifests/rwo-conflict.yaml | kubectl apply -f -
 sleep 5
 kubectl -n $NS get pod rwo-conflict-$SID -o wide
 kubectl -n $NS describe pod rwo-conflict-$SID | sed -n '/Events:/,$p'
-# expected event: FailedScheduling ... volume node affinity conflict ... didn't match pod anti-affinity rules
+# expected event (tested on kind): FailedScheduling  0/3 nodes are available: 1 node(s) had untolerated taint(s),
+#   2 node(s) didn't match PersistentVolume's node affinity
 kubectl get pv $(kubectl -n $NS get pvc nfs-backend-$SID -o jsonpath='{.spec.volumeName}') -o yaml | grep -A6 nodeAffinity
 kubectl -n $NS get pods -l app=reader -o wide            # contrast: 2 readers, 2 nodes, one RWX claim
 kubectl -n $NS delete pod rwo-conflict-$SID --now
@@ -139,6 +140,7 @@ kubectl -n $NS get pods -l app=writer -w         # Ctrl+C once the new pod is Ru
 Prove it with these commands:
 ```bash
 kubectl -n $NS exec deploy/reader-$SID -- grep -B3 -A2 " seq=1$" /data/log-$SID.txt   # hand-over point
+kubectl -n $NS exec deploy/reader-$SID -- tail -20 /data/log-$SID.txt                    # latest lines, new pod name
 kubectl -n $NS exec deploy/reader-$SID -- sh -c "awk '{print \$2}' /data/log-$SID.txt | sort | uniq -c"   # lines per pod name
 kubectl -n $NS exec deploy/reader-$SID -- grep -c "^$SID " /data/log-$SID.txt                         # total lines
 ```
@@ -158,10 +160,14 @@ kubectl -n $NS exec deploy/reader-$SID -- grep -c "^$SID " /data/log-$SID.txt   
 
 Prediction: two hostnames appear interleaved in the same file, each with its own `seq`.
 
+Rehearsal result on kind: `s5vzt` (kind-worker2) wrote on even seconds and `vjtxv` (kind-worker)
+on odd seconds, alternating line by line, each with an unbroken `seq`.
+
 ```bash
 kubectl -n $NS scale deployment writer-$SID --replicas=2
 kubectl -n $NS get pods -l app=writer -o wide
 kubectl -n $NS exec deploy/reader-$SID -- tail -20 /data/log-$SID.txt
+kubectl -n $NS exec deploy/reader-$SID -- tail -f /data/log-$SID.txt    # live; Ctrl+C to stop
 kubectl -n $NS logs -l app=reader --tail=10 -f --max-log-requests=2     # Ctrl+C to stop
 kubectl -n $NS scale deployment writer-$SID --replicas=1                  # back to one writer
 ```
