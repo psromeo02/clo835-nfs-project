@@ -1,0 +1,13 @@
+# Task 6 - the shared claim. volumeName binds it to our static PV by name.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-shared-__SID__
+  namespace: nfs-__SID__
+spec:
+  accessModes: ["ReadWriteMany"]
+  storageClassName: ""
+  volumeName: pv-nfs-__SID__
+  resources:
+    requests:
+      storage: 1Gi
