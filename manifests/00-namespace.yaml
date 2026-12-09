@@ -1,0 +1,5 @@
+# Task 1 - every namespaced object of the project lives here
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nfs-__SID__

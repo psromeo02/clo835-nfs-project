@@ -1,0 +1,52 @@
+# Task 3 - the in-cluster NFS server. It exports /nfsshare, which is the backing PVC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nfs-server-__SID__
+  namespace: nfs-__SID__
+  labels:
+    app: nfs-server
+spec:
+  replicas: 1
+  # Recreate: never two server pods on the same RWO disk at the same time
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nfs-server
+  template:
+    metadata:
+      labels:
+        app: nfs-server
+    spec:
+      # Pin the storage server to the control-plane node: the RWO local-path disk
+      # lives there, and a drain of a worker can never take the server down.
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: nfs-server
+          image: itsthenetwork/nfs-server-alpine:latest
+          env:
+            - name: SHARED_DIRECTORY        # the directory the image exports
+              value: /nfsshare
+          ports:
+            - name: nfs
+              containerPort: 2049
+          securityContext:
+            privileged: true                # required: the image starts the kernel NFS server (nfsd)
+          readinessProbe:
+            tcpSocket:
+              port: 2049
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: backing
+              mountPath: /nfsshare
+      volumes:
+        - name: backing
+          persistentVolumeClaim:
+            claimName: nfs-backend-__SID__

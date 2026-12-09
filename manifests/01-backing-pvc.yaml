@@ -1,0 +1,13 @@
+# Task 2 - the NFS server's own disk. ReadWriteOnce from the local-path
+# provisioner (StorageClass "standard"): it lives on ONE node and belongs to the server pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-backend-__SID__
+  namespace: nfs-__SID__
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi

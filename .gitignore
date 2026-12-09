@@ -1,0 +1,5 @@
+# rendered manifests are produced at bootstrap time and never committed
+*.rendered.yaml
+.terraform/
+*.tfstate*
+*.pem
