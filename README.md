@@ -40,11 +40,11 @@ and is substituted into every manifest (`__SID__`) at apply time. The PV is a te
 | `manifests/03-nfs-service.yaml` | ClusterIP Service on 2049/TCP |
 | `manifests/04-pv-nfs.yaml.tpl` | static RWX NFS PV template (ClusterIP filled at bootstrap) |
 | `manifests/05-pvc-shared.yaml` | RWX claim bound to the PV by `volumeName` |
-| `manifests/06-writer.yaml` | writer Deployment – appends a line every 2 s |
+| `manifests/06-writer.yaml` | writer Deployment – appends a line every 2 s; reads `STUDENT_ID` from a Secret |
 | `manifests/07-readers.yaml` | 2 readers, anti-affinity → different workers, read-only |
 | `manifests/rwo-conflict.yaml` | demo pod that stays Pending (RWO vs RWX) |
 | `bootstrap.sh` | stands everything up from nothing |
 | `runbook.md` | every demo and recovery procedure, with exact commands |
 | `evidence/` | terminal transcripts of my own dry runs |
 
-No passwords or tokens are used or committed. Teardown: `kind delete cluster`.
+The writer reads `STUDENT_ID` from a Kubernetes **Secret** (`writer-secret-<ID>`) that bootstrap.sh creates at run time, so no value is committed. No passwords or tokens are committed. Teardown: `kind delete cluster`.

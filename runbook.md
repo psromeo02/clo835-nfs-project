@@ -17,6 +17,7 @@ NS=nfs-$SID
 | Service (ClusterIP, 2049/TCP) | `nfs-svc-148442247` | – |
 | PV (RWX, NFS, Retain, cluster-scoped) | `pv-nfs-148442247` | rendered from `manifests/04-pv-nfs.yaml.tpl` |
 | Shared PVC (RWX) | `pvc-shared-148442247` | bound by `volumeName` |
+| Secret | `writer-secret-148442247` | holds `STUDENT_ID`; created by bootstrap.sh, read by the writer |
 | Writer Deployment (1 replica) | `writer-148442247` | any worker |
 | Reader Deployment (2 replicas, anti-affinity) | `reader-148442247` | one per worker |
 | Demo pod | `rwo-conflict-148442247` | stays Pending |
@@ -50,7 +51,13 @@ docker exec kind-worker  dpkg -l nfs-common | tail -1
 docker exec kind-worker2 which mount.nfs
 ```
 
-**Privileged.** `itsthenetwork/nfs-server-alpine` runs the **kernel** NFS server (`nfsd`) and mounts `/proc/fs/nfsd`, so the container needs `privileged: true`. If the server pod crashes with a message about `nfsd`, load the module on the host once with `sudo modprobe nfsd`, then `kubectl -n $NS rollout restart deploy/nfs-server-$SID`.
+**Secret.** `bootstrap.sh` creates the Secret `writer-secret-148442247` from the `STUDENT_ID` variable at its top (`kubectl create secret generic ... --from-literal`), so no value is committed to git. The writer reads it with `secretKeyRef` and writes it into every line:
+```bash
+kubectl -n $NS get secret writer-secret-$SID
+kubectl -n $NS exec deploy/writer-$SID -- printenv STUDENT_ID
+```
+
+**Privileged.** `itsthenetwork/nfs-server-alpine` runs the **kernel** NFS server (`nfsd`) and mounts `/proc/fs/nfsd`, so the container needs `privileged: true`. The kernel loads the `nfsd` module by itself when the container mounts `/proc/fs/nfsd` (tested on a clean host). If a host blocks that and the server pod crashes with a message about `nfsd`, run `sudo modprobe nfsd` once, then `kubectl -n $NS rollout restart deploy/nfs-server-$SID`.
 
 ### 1b. Deploy on the kubeadm cluster on AWS (presentation cluster)
 

@@ -70,7 +70,11 @@ for _ in $(seq 1 30); do
 done
 kubectl -n "$NS" get pvc "pvc-shared-${STUDENT_ID}"
 
-say "4/5 Writer and the two readers"
+say "4/5 Secret, writer and the two readers"
+# The writer reads STUDENT_ID from a Kubernetes Secret. It is created here from the
+# one variable at the top, so no value is committed to git.
+kubectl -n "$NS" create secret generic "writer-secret-${STUDENT_ID}" \
+  --from-literal=STUDENT_ID="${STUDENT_ID}" --dry-run=client -o yaml | kubectl apply -f -
 apply manifests/06-writer.yaml
 apply manifests/07-readers.yaml
 kubectl -n "$NS" rollout status "deployment/writer-${STUDENT_ID}" --timeout=300s

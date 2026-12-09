@@ -20,6 +20,12 @@ spec:
       containers:
         - name: writer
           image: busybox:1.36
+          env:
+            - name: STUDENT_ID              # read from the Kubernetes Secret created by bootstrap.sh
+              valueFrom:
+                secretKeyRef:
+                  name: writer-secret-__SID__
+                  key: STUDENT_ID
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -28,7 +34,7 @@ spec:
               echo "writer $HOSTNAME started"
               i=1
               while true; do
-                echo "__SID__ $HOSTNAME $(date +%T) seq=$i" >> /data/log-__SID__.txt
+                echo "$STUDENT_ID $HOSTNAME $(date +%T) seq=$i" >> /data/log-__SID__.txt
                 i=$((i+1))
                 sleep 2 & wait $!
               done
