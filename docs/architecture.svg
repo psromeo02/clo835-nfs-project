@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 940" width="1400" height="940" font-family="DejaVu Sans, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="940" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="700" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#111">CLO835 Project 9: NFS shared storage, architecture</text>
+  <text x="700" y="58" text-anchor="middle" font-size="14" fill="#444">Namespace nfs-148442247 · 3-node cluster (kind locally, kubeadm on AWS for the presentation) · Sharun Manakkara 148442247</text>
+
+  <!-- ============ Node 1: control plane ============ -->
+  <rect x="30" y="80" width="430" height="560" rx="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+  <text x="245" y="106" text-anchor="middle" font-size="17" font-weight="bold" fill="#312e81">Control-plane node</text>
+  <text x="245" y="126" text-anchor="middle" font-size="13" fill="#4338ca">kind: kind-control-plane · AWS: master</text>
+
+  <!-- nfs server pod -->
+  <rect x="55" y="145" width="380" height="135" rx="8" fill="#fff" stroke="#4338ca" stroke-width="2"/>
+  <text x="245" y="168" text-anchor="middle" font-size="15" font-weight="bold">Pod nfs-server-148442247</text>
+  <text x="70" y="192" font-size="12.5">Deployment, replicas 1, strategy Recreate</text>
+  <text x="70" y="211" font-size="12.5">image itsthenetwork/nfs-server-alpine</text>
+  <text x="70" y="230" font-size="12.5">privileged · kernel nfsd listens on TCP 2049</text>
+  <text x="70" y="249" font-size="12.5">exports /nfsshare (fsid=0, so clients mount "/")</text>
+  <text x="70" y="268" font-size="12.5" fill="#4338ca">nodeSelector + toleration → control plane</text>
+
+  <!-- backing PVC -->
+  <rect x="55" y="325" width="380" height="70" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="245" y="348" text-anchor="middle" font-size="14" font-weight="bold">PVC nfs-backend-148442247</text>
+  <text x="245" y="368" text-anchor="middle" font-size="12.5">ReadWriteOnce · StorageClass standard (local-path)</text>
+  <text x="245" y="386" text-anchor="middle" font-size="12.5">PV has nodeAffinity → pinned to this node</text>
+  <line x1="245" y1="280" x2="245" y2="322" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+  <text x="252" y="306" font-size="12" fill="#333">mounted at /nfsshare</text>
+
+  <!-- disk -->
+  <path d="M110,440 a135,14 0 0,0 270,0 v55 a135,14 0 0,1 -270,0 z" fill="#fde68a" stroke="#92400e" stroke-width="2"/>
+  <ellipse cx="245" cy="440" rx="135" ry="14" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+  <text x="245" y="478" text-anchor="middle" font-size="12.5">Node disk (local-path dir)</text>
+  <text x="245" y="496" text-anchor="middle" font-size="12.5" font-weight="bold">log-148442247.txt lives here</text>
+  <line x1="245" y1="395" x2="245" y2="424" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+
+  <text x="245" y="545" text-anchor="middle" font-size="12" fill="#555">Also runs: kube-apiserver, etcd, scheduler,</text>
+  <text x="245" y="563" text-anchor="middle" font-size="12" fill="#555">controller-manager, kube-proxy, CoreDNS,</text>
+  <text x="245" y="581" text-anchor="middle" font-size="12" fill="#555">local-path-provisioner</text>
+
+  <!-- ============ Node 2: worker 1 ============ -->
+  <rect x="485" y="80" width="430" height="560" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+  <text x="700" y="106" text-anchor="middle" font-size="17" font-weight="bold" fill="#065f46">Worker node 1</text>
+  <text x="700" y="126" text-anchor="middle" font-size="13" fill="#047857">kind: kind-worker · AWS: worker1</text>
+
+  <rect x="510" y="145" width="380" height="135" rx="8" fill="#fff" stroke="#047857" stroke-width="2"/>
+  <text x="700" y="168" text-anchor="middle" font-size="15" font-weight="bold">Pod writer-148442247</text>
+  <text x="525" y="192" font-size="12.5">Deployment, replicas 1 · busybox:1.36</text>
+  <text x="525" y="211" font-size="12.5">every 2 s appends to /data/log-148442247.txt:</text>
+  <text x="525" y="230" font-size="12.5" font-family="DejaVu Sans Mono, monospace">$STUDENT_ID $HOSTNAME time seq=N</text>
+  <text x="525" y="249" font-size="12.5">STUDENT_ID comes from the Secret</text>
+  <text x="525" y="268" font-size="12.5" fill="#047857">scheduler may place it on either worker</text>
+
+  <rect x="630" y="310" width="260" height="80" rx="8" fill="#fff" stroke="#047857" stroke-width="2"/>
+  <text x="760" y="333" text-anchor="middle" font-size="14" font-weight="bold">Pod reader-148442247 (#1)</text>
+  <text x="760" y="355" text-anchor="middle" font-size="11.5">tail -n +1 -F /data/log-148442247.txt</text>
+  <text x="760" y="375" text-anchor="middle" font-size="12">volume mounted read-only</text>
+
+  <rect x="510" y="470" width="380" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="700" y="493" text-anchor="middle" font-size="14" font-weight="bold">kubelet NFS mount → /data</text>
+  <text x="700" y="513" text-anchor="middle" font-size="12.5">PV pv-nfs-148442247 · nfsvers=4</text>
+  <text x="700" y="533" text-anchor="middle" font-size="12.5">server = Service ClusterIP, path "/"</text>
+
+  <line x1="560" y1="280" x2="560" y2="467" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+  <text x="568" y="440" font-size="12" fill="#333">write</text>
+  <line x1="800" y1="390" x2="800" y2="467" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+  <text x="808" y="440" font-size="12" fill="#333">read</text>
+
+  <!-- ============ Node 3: worker 2 ============ -->
+  <rect x="940" y="80" width="430" height="560" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+  <text x="1155" y="106" text-anchor="middle" font-size="17" font-weight="bold" fill="#065f46">Worker node 2</text>
+  <text x="1155" y="126" text-anchor="middle" font-size="13" fill="#047857">kind: kind-worker2 · AWS: worker2</text>
+
+  <rect x="965" y="310" width="380" height="80" rx="8" fill="#fff" stroke="#047857" stroke-width="2"/>
+  <text x="1155" y="333" text-anchor="middle" font-size="15" font-weight="bold">Pod reader-148442247 (#2)</text>
+  <text x="1155" y="355" text-anchor="middle" font-size="12.5">tail -n +1 -F /data/log-148442247.txt</text>
+  <text x="1155" y="375" text-anchor="middle" font-size="12.5">volume mounted read-only</text>
+
+  <rect x="965" y="145" width="380" height="110" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7,5"/>
+  <text x="1155" y="168" text-anchor="middle" font-size="14" font-weight="bold" fill="#555">Pod rwo-conflict (demo only)</text>
+  <text x="980" y="192" font-size="12.5" fill="#555">wants the RWO PVC nfs-backend, but</text>
+  <text x="980" y="211" font-size="12.5" fill="#555">anti-affinity keeps it off the server's node</text>
+  <text x="980" y="230" font-size="12.5" fill="#b91c1c" font-weight="bold">→ stays Pending (RWO = one node only)</text>
+  <text x="980" y="247" font-size="11.5" fill="#555">not applied by bootstrap.sh</text>
+
+  <rect x="965" y="470" width="380" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="1155" y="493" text-anchor="middle" font-size="14" font-weight="bold">kubelet NFS mount → /data</text>
+  <text x="1155" y="513" text-anchor="middle" font-size="12.5">same PV pv-nfs-148442247 (RWX)</text>
+  <text x="1155" y="533" text-anchor="middle" font-size="12.5">server = Service ClusterIP, path "/"</text>
+  <line x1="1155" y1="390" x2="1155" y2="467" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+  <text x="1163" y="440" font-size="12" fill="#333">read</text>
+
+  <text x="1155" y="280" text-anchor="middle" font-size="12" fill="#065f46">Readers: required podAntiAffinity on</text>
+  <text x="1155" y="297" text-anchor="middle" font-size="12" fill="#065f46">kubernetes.io/hostname → one per worker</text>
+
+  <!-- ============ Service band ============ -->
+  <rect x="30" y="665" width="1340" height="62" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+  <text x="700" y="691" text-anchor="middle" font-size="15" font-weight="bold">Service nfs-svc-148442247 · type ClusterIP · TCP 2049 · selector app=nfs-server</text>
+  <text x="700" y="713" text-anchor="middle" font-size="12.5">Stable virtual IP. kube-proxy rules on every node send traffic for ClusterIP:2049 to the NFS server pod.</text>
+
+  <line x1="700" y1="550" x2="700" y2="662" stroke="#b45309" stroke-width="2.5" marker-end="url(#b)"/>
+  <line x1="1155" y1="550" x2="1155" y2="662" stroke="#b45309" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="708" y="610" font-size="12" fill="#b45309">NFSv4 :2049</text>
+  <text x="1163" y="610" font-size="12" fill="#b45309">NFSv4 :2049</text>
+  <!-- service to server -->
+  <path d="M440,665 L440,600 L455,600" fill="none" stroke="#b45309" stroke-width="0"/>
+  <line x1="420" y1="662" x2="420" y2="283" stroke="#b45309" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="412" y="520" font-size="12" fill="#b45309" text-anchor="end" transform="rotate(-90 412 520)">to pod :2049</text>
+
+  <!-- ============ API objects panel ============ -->
+  <rect x="30" y="745" width="1340" height="180" rx="10" fill="#f9fafb" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="50" y="770" font-size="15" font-weight="bold">Cluster objects (not tied to one node)</text>
+
+  <rect x="50" y="785" width="300" height="92" rx="7" fill="#fff" stroke="#6b7280"/>
+  <text x="200" y="806" text-anchor="middle" font-size="13.5" font-weight="bold">Secret writer-secret-148442247</text>
+  <text x="200" y="827" text-anchor="middle" font-size="12">key STUDENT_ID, created by bootstrap.sh</text>
+  <text x="200" y="847" text-anchor="middle" font-size="12">→ writer env (secretKeyRef)</text>
+  <text x="200" y="867" text-anchor="middle" font-size="12">no secret value committed to Git</text>
+
+  <rect x="375" y="785" width="300" height="92" rx="7" fill="#fff" stroke="#6b7280"/>
+  <text x="525" y="806" text-anchor="middle" font-size="13.5" font-weight="bold">PVC pvc-shared-148442247</text>
+  <text x="525" y="827" text-anchor="middle" font-size="12">ReadWriteMany · storageClassName ""</text>
+  <text x="525" y="847" text-anchor="middle" font-size="12">volumeName: pv-nfs-148442247</text>
+  <text x="525" y="867" text-anchor="middle" font-size="12">used by the writer and both readers</text>
+
+  <line x1="678" y1="831" x2="717" y2="831" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+  <text x="697" y="822" text-anchor="middle" font-size="11">binds</text>
+
+  <rect x="720" y="785" width="320" height="92" rx="7" fill="#fff" stroke="#6b7280"/>
+  <text x="880" y="806" text-anchor="middle" font-size="13.5" font-weight="bold">PV pv-nfs-148442247 (static)</text>
+  <text x="880" y="827" text-anchor="middle" font-size="12">ReadWriteMany · 1Gi · Retain</text>
+  <text x="880" y="847" text-anchor="middle" font-size="12">nfs.server = ClusterIP (filled in by bootstrap)</text>
+  <text x="880" y="867" text-anchor="middle" font-size="12">nfs.path = "/" · mountOptions nfsvers=4</text>
+
+  <text x="1060" y="806" font-size="12.5" font-weight="bold">Data path</text>
+  <text x="1060" y="826" font-size="12">pod /data → kubelet NFS mount →</text>
+  <text x="1060" y="845" font-size="12">ClusterIP:2049 → nfs-server pod →</text>
+  <text x="1060" y="864" font-size="12">RWO PVC → disk on control plane</text>
+  <text x="50" y="905" font-size="12" fill="#444">ClusterIP, not a DNS name: the node's kubelet does the mount using the host's resolver, which can't see CoreDNS. The server is pinned to the control plane, so draining a worker never takes storage down.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0MDYyODVlNy00ZDZkLTQxZmEtYTYwNi01YzYzNWJmMjQ4ZDUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLGPuI1q0dM6ZsRxPLvaV8QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyODFlYTMzYy03Yjc1LTRlMGEtYTc2YS1mYmJkY2E4MWY2MDRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoyozaAjvRQ/PuBAWMvyEc8wAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggHaYrQswvq7rXJsrgdR806g4d6J+R0qK9YoUKENpekFKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJSGE74S6z+9Ka8gFC7dN2wAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICgPCcE72Y72eKYzXOHEbskdwCCqmHC165bzvveEwxIaZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS7vZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQwNjI4NWU3LTRkNmQtNDFmYS1hNjA2LTVjNjM1YmYyNDhkNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI4YmFlMTEwLWRlYWEtNDk3ZS1iMjVkLTkwYTk1YzEzOGJiYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAdpitCzC+rutcmyuB1HzTqDh3on5HSor1ihQoQ2l6QUqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg87bvUKeDk1dLFSiIc4Mtt81iN9pkWrv+wUq90fFD85KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggwk6jjbhjHULFZX2CR8fbvUky3ub2pUVD9bapJR4r/wp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQCoZe26fS6CrnhXMZFl+7c4GmINCpG0S3sG93wk0NgDAcviNIn8B9to/r0SRy6mudF4W5wNldDVUG4XiBPAFcOA=</c2pa:manifest></metadata></svg>
