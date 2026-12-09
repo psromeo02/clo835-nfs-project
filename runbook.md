@@ -214,8 +214,10 @@ kubectl get pv pv-nfs-$SID -o jsonpath='{.spec.nfs.server}{"\n"}'
 Re-running `./bootstrap.sh` on a new cluster does all of this automatically.
 
 ## 9. Tear down
+Delete the namespace first, while the NFS server is still running, or the hard NFS mounts hang and Docker can't kill the workers.
 
 ```bash
+kubectl delete ns nfs-$SID --wait
 kind delete cluster                    # kind host
 # AWS: from the Week10 folder on my own machine
 terraform destroy
