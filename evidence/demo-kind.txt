@@ -1,0 +1,113 @@
+Script started on 2026-12-08 22:26:38-05:00 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="169" LINES="41"]
+[?2004h]0;sharun@debian: ~/clo835-nfs-project[01;32msharun@debian[00m:[01;34m~/clo835-nfs-project[00m$ [7mexport PS1="[Sharun Manakkara] \u@\h:\w\$ "[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cexport PS1="[Sharun Manakkara] \u@\h:\w\$ "
+[?2004l[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mSID=148442247; NS=nfs-$SID[27mSID=148442247; NS=nfs-$SID
+[?2004l[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mecho $NS[27mecho $NS
+[?2004lnfs-148442247
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mgit log -1 --oneline[27mgit log -1 --oneline
+[?2004l[?1h=[33mbceed1a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m Architecture diagram: nodes, pod placement, NFS data path[m
+[K[?1l>[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get nodes[27mkubectl get nodes
+[?2004lNAME                 STATUS   ROLES           AGE   VERSION
+kind-control-plane   Ready    control-plane   35m   v1.37.0
+kind-worker          Ready    <none>          34m   v1.37.0
+kind-worker2         Ready    <none>          34m   v1.37.0
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pods -n $NS -o wide[27mkubectl get pods -n $NS -o wide
+[?2004lNAME                                    READY   STATUS    RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+nfs-server-148442247-64874598d5-t2pjp   1/1     Running   0          34m   10.244.0.6   kind-control-plane   <none>           <none>
+reader-148442247-5fbc895dd4-m97zg       1/1     Running   0          34m   10.244.1.2   kind-worker2         <none>           <none>
+reader-148442247-5fbc895dd4-xpq5t       1/1     Running   0          34m   10.244.2.2   kind-worker          <none>           <none>
+writer-148442247-79499889b-6wtnq        1/1     Running   0          34m   10.244.1.3   kind-worker2         <none>           <none>
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get svc -n $NS[27mkubectl get svc -n $NS
+[?2004lNAME                TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)    AGE
+nfs-svc-148442247   ClusterIP   10.96.95.30   <none>        2049/TCP   35m
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pv pv-nfs-$SID -o jsonpath='{.spec.nfs}{"\n"}'[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl get pv pv-nfs-$SID -o jsonpath='{.spec.nfs}{"\n"}'
+[?2004l{"path":"/","server":"10.96.95.30"}
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mor p in $(kubectl get pods -n $NS -l app=reader -o name); do echo "== $p"; kubectl exec -n $NS $p -- tail -3 /data[27m[7m/[27m[7mlog-$SID.txt; done[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cor p in $(kubectl get pods -n $NS -l app=reader -o name); do echo "== $p"; kubectl exec -n $NS $p -- tail -3 /data/log-$SID.txt; done
+[?2004lbash: syntax error near unexpected token `do'
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mfor p in $(kubectl get pods -n $NS -l app=reader -o name); do echo "== $p"; kubectl exec -n $NS $p -- tail -3 /dat[27m[7ma[27m[7m/log-$SID.txt; done[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cfor p in $(kubectl get pods -n $NS -l app=reader -o name); do echo "== $p"; kubectl exec -n $NS $p -- tail -3 /data/log-$SID.txt; done
+[?2004l== pod/reader-148442247-5fbc895dd4-m97zg
+148442247 writer-148442247-79499889b-6wtnq 03:30:15 seq=1054
+148442247 writer-148442247-79499889b-6wtnq 03:30:17 seq=1055
+148442247 writer-148442247-79499889b-6wtnq 03:30:19 seq=1056
+== pod/reader-148442247-5fbc895dd4-xpq5t
+148442247 writer-148442247-79499889b-6wtnq 03:30:15 seq=1054
+148442247 writer-148442247-79499889b-6wtnq 03:30:17 seq=1055
+148442247 writer-148442247-79499889b-6wtnq 03:30:19 seq=1056
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7msed "s/__SID__/$SID/g" manifests/rwo-conflict.yaml | kubectl apply -f -[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Csed "s/__SID__/$SID/g" manifests/rwo-conflict.yaml | kubectl apply -f -
+[?2004lpod/rwo-conflict-148442247 created
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pod rwo-conflict-$SID -n $NS[27mkubectl get pod rwo-conflict-$SID -n $NS
+[?2004lNAME                     READY   STATUS    RESTARTS   AGE
+rwo-conflict-148442247   0/1     Pending   0          15s
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl describe pod rwo-conflict-$SID -n $NS | tail -5[27mkubectl describe pod rwo-conflict-$SID -n $NS | tail -5
+[?2004l                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason            Age   From               Message
+  ----     ------            ----  ----               -------
+  Warning  FailedScheduling  31s   default-scheduler  0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match PersistentVolume's node affinity. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl delete pod rwo-conflict-$SID -n $NS[27mkubectl delete pod rwo-conflict-$SID -n $NS
+[?2004lpod "rwo-conflict-148442247" deleted from nfs-148442247 namespace
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl delete pod -n $NS -l app=writer[27mkubectl delete pod -n $NS -l app=writer
+[?2004lpod "writer-148442247-79499889b-6wtnq" deleted from nfs-148442247 namespace
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pods -n $NS -l app=writer -o wide[27mkubectl get pods -n $NS -l app=writer -o wide
+[?2004lNAME                               READY   STATUS    RESTARTS   AGE   IP           NODE          NOMINATED NODE   READINESS GATES
+writer-148442247-79499889b-vjtxv   1/1     Running   0          20s   10.244.2.3   kind-worker   <none>           <none>
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- tail -8 /data/log-$SID.txt[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- tail -8 /data/log-$SID.txt
+[?2004l148442247 writer-148442247-79499889b-vjtxv 03:34:14 seq=14
+148442247 writer-148442247-79499889b-vjtxv 03:34:16 seq=15
+148442247 writer-148442247-79499889b-vjtxv 03:34:18 seq=16
+148442247 writer-148442247-79499889b-vjtxv 03:34:20 seq=17
+148442247 writer-148442247-79499889b-vjtxv 03:34:22 seq=18
+148442247 writer-148442247-79499889b-vjtxv 03:34:24 seq=19
+148442247 writer-148442247-79499889b-vjtxv 03:34:26 seq=20
+148442247 writer-148442247-79499889b-vjtxv 03:34:28 seq=21
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- awk '{print $2}' /data/log-$SID.txt | sort | uniq -c[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- awk '{print $2}' /data/log-$SID.txt | sort | uniq -c
+[?2004l   1159 writer-148442247-79499889b-6wtnq
+     31 writer-148442247-79499889b-vjtxv
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- grep -B3 -A2 " seq=1$" /data/log-$SID.txt[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- grep -B3 -A2 " seq=1$" /data/log-$SID.txt
+[?2004l148442247 writer-148442247-79499889b-6wtnq 02:53:38 seq=1
+148442247 writer-148442247-79499889b-6wtnq 02:55:07 seq=2
+148442247 writer-148442247-79499889b-6wtnq 02:55:09 seq=3
+--
+148442247 writer-148442247-79499889b-6wtnq 03:33:42 seq=1157
+148442247 writer-148442247-79499889b-6wtnq 03:33:44 seq=1158
+148442247 writer-148442247-79499889b-6wtnq 03:33:46 seq=1159
+148442247 writer-148442247-79499889b-vjtxv 03:33:48 seq=1
+148442247 writer-148442247-79499889b-vjtxv 03:33:50 seq=2
+148442247 writer-148442247-79499889b-vjtxv 03:33:52 seq=3
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl scale deploy/writer-$SID -n $NS --replicas=2[27mkubectl scale deploy/writer-$SID -n $NS --replicas=2
+[?2004ldeployment.apps/writer-148442247 scaled
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pods -n $NS -l app=writer -o wide[27mkubectl get pods -n $NS -l app=writer -o wide
+[?2004lNAME                               READY   STATUS    RESTARTS   AGE     IP           NODE           NOMINATED NODE   READINESS GATES
+writer-148442247-79499889b-s5vzt   1/1     Running   0          13s     10.244.1.4   kind-worker2   <none>           <none>
+writer-148442247-79499889b-vjtxv   1/1     Running   0          5m48s   10.244.2.3   kind-worker    <none>           <none>
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7msleep 15[27msleep 15
+[?2004l[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- tail -8 /data/log-$SID.txt[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- tail -8 /data/log-$SID.txt
+[?2004l148442247 writer-148442247-79499889b-s5vzt 03:40:10 seq=25
+148442247 writer-148442247-79499889b-vjtxv 03:40:11 seq=192
+148442247 writer-148442247-79499889b-s5vzt 03:40:12 seq=26
+148442247 writer-148442247-79499889b-vjtxv 03:40:13 seq=193
+148442247 writer-148442247-79499889b-s5vzt 03:40:14 seq=27
+148442247 writer-148442247-79499889b-vjtxv 03:40:15 seq=194
+148442247 writer-148442247-79499889b-s5vzt 03:40:16 seq=28
+148442247 writer-148442247-79499889b-vjtxv 03:40:17 seq=195
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl scale deploy/writer-$SID -n $NS --replicas=1[27mkubectl scale deploy/writer-$SID -n $NS --replicas=1
+[?2004ldeployment.apps/writer-148442247 scaled
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl delete pod -n $NS -l app=nfs-server[27mkubectl delete pod -n $NS -l app=nfs-server
+[?2004lpod "nfs-server-148442247-64874598d5-t2pjp" deleted from nfs-148442247 namespace
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl get pods -n $NS -o wide[27mkubectl get pods -n $NS -o wide
+[?2004lNAME                                    READY   STATUS    RESTARTS   AGE    IP           NODE                 NOMINATED NODE   READINESS GATES
+nfs-server-148442247-64874598d5-hl4dv   1/1     Running   0          12s    10.244.0.7   kind-control-plane   <none>           <none>
+reader-148442247-5fbc895dd4-m97zg       1/1     Running   0          48m    10.244.1.2   kind-worker2         <none>           <none>
+reader-148442247-5fbc895dd4-xpq5t       1/1     Running   0          48m    10.244.2.2   kind-worker          <none>           <none>
+writer-148442247-79499889b-vjtxv        1/1     Running   0          8m6s   10.244.2.3   kind-worker          <none>           <none>
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7msleep 100[27msleep 100
+[?2004l[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- awk '{split($3,t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p && s-p>3) print "[27m[7mG[27m[7mAP " s-p "s before: " $0; p=s}' /data/log-$SID.txt[27m[A[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- awk '{split($3,t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p && s-p>3) print "GAP " s-p "s before: " $0; p=s}' /data/log-$SID.txt
+[?2004lGAP 89s before: 148442247 writer-148442247-79499889b-6wtnq 02:55:07 seq=2
+GAP 98s before: 148442247 writer-148442247-79499889b-vjtxv 03:43:21 seq=239
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mkubectl exec -n $NS deploy/reader-$SID -- tail -3 /data/log-$SID.txt[27m[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl exec -n $NS deploy/reader-$SID -- tail -3 /data/log-$SID.txt
+[?2004l148442247 writer-148442247-79499889b-vjtxv 03:44:41 seq=279
+148442247 writer-148442247-79499889b-vjtxv 03:44:43 seq=280
+148442247 writer-148442247-79499889b-vjtxv 03:44:45 seq=281
+[?2004h[Sharun Manakkara] sharun@debian:~/clo835-nfs-project$ [7mexit[27mexit
+[?2004lexit
+
+Script done on 2026-12-08 22:46:05-05:00 [COMMAND_EXIT_CODE="0"]
