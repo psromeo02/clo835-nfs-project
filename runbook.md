@@ -138,7 +138,7 @@ kubectl -n $NS get pods -l app=writer -w         # Ctrl+C once the new pod is Ru
 
 Prove it with these commands:
 ```bash
-kubectl -n $NS exec deploy/reader-$SID -- tail -30 /data/log-$SID.txt
+kubectl -n $NS exec deploy/reader-$SID -- grep -B3 -A2 " seq=1$" /data/log-$SID.txt   # hand-over point
 kubectl -n $NS exec deploy/reader-$SID -- sh -c "awk '{print \$2}' /data/log-$SID.txt | sort | uniq -c"   # lines per pod name
 kubectl -n $NS exec deploy/reader-$SID -- grep -c "^$SID " /data/log-$SID.txt                         # total lines
 ```
@@ -189,7 +189,11 @@ kubectl -n $NS get pods -l app=nfs-server -w                              # Ctrl
 # wait for the readers' stream to move again, then:
 kill %1
 kubectl -n $NS exec deploy/reader-$SID -- tail -5 /data/log-$SID.txt
+# gap finder: every place where two lines are more than 3 s apart
+kubectl -n $NS exec deploy/reader-$SID -- awk '{split($3,t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p && s-p>3) print "GAP " s-p "s before: " $0; p=s}' /data/log-$SID.txt
 ```
+
+Rehearsal result on kind: `GAP 98s before: ... seq=239`. The line before was seq=238, so the writer was frozen for 98 s and no write was lost.
 
 **Why the data survived:**
 - The data lives on the **backing PVC**, not in the server pod. The new pod mounts the same local-path volume.
@@ -214,11 +218,73 @@ kubectl get pv pv-nfs-$SID -o jsonpath='{.spec.nfs.server}{"\n"}'
 Re-running `./bootstrap.sh` on a new cluster does all of this automatically.
 
 ## 9. Tear down
-Delete the namespace first, while the NFS server is still running, or the hard NFS mounts hang and Docker can't kill the workers.
+
+Delete the namespace first, while the NFS server is still running. If the
+cluster is deleted first, the NFS server dies before its clients, so the
+pods' hard NFS mounts hang and Docker can't kill the worker containers.
 
 ```bash
-kubectl delete ns nfs-$SID --wait
+kubectl delete ns nfs-$SID --wait      # clients unmount while server is alive
 kind delete cluster                    # kind host
 # AWS: from the Week10 folder on my own machine
 terraform destroy
 ```
+
+## 10. Live break and repair: NFS server stopped
+
+**What I break:** I scale the NFS server Deployment to 0 replicas. Unlike deleting
+the pod (section 7), the Deployment now *wants* 0 pods, so Kubernetes will not heal
+it by itself. I have to diagnose and repair it.
+
+**Prediction:**
+- The Service `nfs-svc` stays, with the same ClusterIP, but it has **no endpoints**.
+- The writer and readers stay `Running` with 0 restarts, but they **freeze**: NFS hard
+  mounts wait for the server instead of returning an error.
+- The log file stops growing. Nothing is lost.
+
+**Rule while it's broken:** don't run commands that read `/data` (`exec ... tail`),
+because they would hang too. Diagnose from the Kubernetes API and from container logs.
+
+### Break
+```bash
+kubectl -n $NS scale deploy/nfs-server-$SID --replicas=0
+```
+
+### Verify the failure (symptom → cause)
+```bash
+kubectl -n $NS get pods -o wide                     # no nfs-server pod; clients still Running
+kubectl -n $NS logs deploy/reader-$SID --tail=1     # run twice, 10 s apart: same last line, so the stream stopped
+kubectl -n $NS get deploy                           # nfs-server READY 0/0  <- the cause
+kubectl -n $NS get endpointslices -l kubernetes.io/service-name=nfs-svc-$SID   # ENDPOINTS <unset>: the Service points at nothing
+```
+Diagnosis path: clients frozen → the PV points at the ClusterIP → does the Service
+have endpoints? No → is there a server pod? No → the Deployment has 0 replicas.
+
+### Repair
+```bash
+kubectl -n $NS scale deploy/nfs-server-$SID --replicas=1
+kubectl -n $NS rollout status deploy/nfs-server-$SID
+kubectl -n $NS get endpointslices -l kubernetes.io/service-name=nfs-svc-$SID   # pod IP:2049 is back
+```
+The new server starts on the control plane (nodeSelector) with the same RWO disk.
+It begins with the NFSv4 grace period, so clients resume after up to ~90 s.
+
+### Verify the repair
+```bash
+kubectl -n $NS logs deploy/reader-$SID --tail=2     # new lines flowing again
+kubectl -n $NS exec deploy/reader-$SID -- awk '{split($3,t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p && s-p>3) print "GAP " s-p "s before: " $0; p=s}' /data/log-$SID.txt
+kubectl -n $NS get pods -o wide                     # all Running, clients still 0 restarts
+```
+Success: a new GAP line for the outage, the seq number right after the gap is
+the previous seq + 1 (no holes), and the writer and readers never restarted.
+
+### Backup scenario (quick, if time is short): writer's Secret deleted
+```bash
+kubectl -n $NS delete secret writer-secret-$SID
+kubectl -n $NS delete pod -l app=writer             # new pod can't start
+kubectl -n $NS get pods -l app=writer               # CreateContainerConfigError
+kubectl -n $NS describe pod -l app=writer | tail -5 # secret "writer-secret-..." not found
+kubectl -n $NS create secret generic writer-secret-$SID --from-literal=STUDENT_ID=$SID
+kubectl -n $NS get pods -l app=writer -w            # kubelet retries, pod becomes Running
+```
+
